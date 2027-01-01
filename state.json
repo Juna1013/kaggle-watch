@@ -1,4 +1,12 @@
 {
   "ref": "omerfarukmerey/0-797-retrained-readers-and-close-call-writer",
-  "last_run": "2027-01-01 09:26:57.113000"
+  "last_run": "2027-01-01 09:26:57.113000",
+  "name-that-llm": {
+    "ref": "omerfarukmerey/0-797-retrained-readers-and-close-call-writer",
+    "last_run": "2027-01-01 09:26:57.113000"
+  },
+  "novartis-breastcancer": {
+    "ref": "kalidenaiarys/novartis-clinical-cox-the-0-81-lb-experiment",
+    "last_run": "2026-12-31 18:29:45.623000"
+  }
 }
