@@ -6,8 +6,13 @@ from pathlib import Path
 
 from kaggle.api.kaggle_api_extended import KaggleApi
 
-COMPETITION = os.environ["COMPETITION"]
-SORT_BY = os.environ["SORT_BY"]
+# 監視するコンペ（増やす場合は行を追加する）
+# スコアが大きいほど良い: scoreDescending / 小さいほど良い: scoreAscending
+TARGETS = {
+    "1つ目のコンペ": "scoreDescending",
+    "2つ目のコンペ": "scoreDescending",
+}
+
 ADDRESS = os.environ["GMAIL_ADDRESS"]
 PASSWORD = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
 STATE = Path("state.json")
@@ -24,25 +29,38 @@ def send_mail(subject, body):
         smtp.send_message(mail)
 
 
-# 公開コードをスコア順に5件取得する
+def check(api, competition, sort_by, previous):
+    kernels = api.kernels_list(competition=competition, sort_by=sort_by, page_size=5)
+    if not kernels:
+        raise RuntimeError("公開コードを取得できませんでした")
+
+    ranking = "\n\n".join(
+        f"{i}位: {k.title}（{k.author}）\nhttps://www.kaggle.com/code/{k.ref}"
+        for i, k in enumerate(kernels, start=1)
+    )
+    current = {"ref": kernels[0].ref, "last_run": str(kernels[0].last_run_time)}
+
+    if previous is None:
+        send_mail(f"[{competition}] 監視を開始しました", ranking)
+    elif previous != current:
+        send_mail(f"[{competition}] 公開コードの1位が更新されました", ranking)
+    else:
+        print(f"{competition}: 変更はありません")
+    return current
+
+
 api = KaggleApi()
 api.authenticate()
-kernels = api.kernels_list(competition=COMPETITION, sort_by=SORT_BY, page_size=5)
-if not kernels:
-    raise SystemExit("公開コードを取得できませんでした")
+state = json.loads(STATE.read_text()) if STATE.exists() else {}
+failed = False
 
-ranking = "\n\n".join(
-    f"{i}位: {k.title}（{k.author}）\nhttps://www.kaggle.com/code/{k.ref}"
-    for i, k in enumerate(kernels, start=1)
-)
-current = {"ref": kernels[0].ref, "last_run": str(kernels[0].last_run_time)}
+for competition, sort_by in TARGETS.items():
+    try:
+        state[competition] = check(api, competition, sort_by, state.get(competition))
+    except Exception as e:
+        print(f"{competition}: 失敗しました: {e}")
+        failed = True
 
-# 前回の1位と比較し、必要な場合だけメールを送る
-if not STATE.exists():
-    send_mail(f"[{COMPETITION}] 監視を開始しました", ranking)
-elif json.loads(STATE.read_text()) != current:
-    send_mail(f"[{COMPETITION}] 公開コードの1位が更新されました", ranking)
-else:
-    print("変更はありません")
-
-STATE.write_text(json.dumps(current, indent=2))
+STATE.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+if failed:
+    raise SystemExit(1)
