@@ -9,8 +9,8 @@ from kaggle.api.kaggle_api_extended import KaggleApi
 # 監視するコンペ（増やす場合は行を追加する）
 # スコアが大きいほど良い: scoreDescending / 小さいほど良い: scoreAscending
 TARGETS = {
-    "1つ目のコンペ": "name-that-llm",
-    "2つ目のコンペ": "novartis-breastcancer",
+    "name-that-llm": "scoreDescending",
+    "novartis-breastcancer": "scoreDescending",
 }
 
 ADDRESS = os.environ["GMAIL_ADDRESS"]
