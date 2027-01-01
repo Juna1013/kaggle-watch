@@ -16,7 +16,7 @@ jobs:
       - run: pip install kaggle
       - run: python watch.py
         env:
-          COMPETITION: titanic
+          COMPETITION: name-that-llm
           SORT_BY: scoreDescending
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
