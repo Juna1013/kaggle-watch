@@ -1,7 +1,7 @@
 name: kaggle-watch
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,13 +16,12 @@ jobs:
       - run: pip install kaggle
       - run: python watch.py
         env:
-          COMPETITION: name-that-llm
-          SORT_BY: scoreDescending
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-      - run: |
+      - if: always()
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add state.json
+          git add -A
           git diff --cached --quiet || (git commit -m "update state" && git push)
