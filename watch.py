@@ -29,24 +29,34 @@ def send_mail(subject, body):
         smtp.send_message(mail)
 
 
+def get_score(api, kernel):
+    """コードの題名で検索し、URLが一致するもののPublic Scoreを返す"""
+    response = api.search(kernel.title, document_types=["notebook"], page_size=50)
+    for doc in response.documents:
+        if doc.owner_user and f"{doc.owner_user.user_name}/{doc.slug}" == kernel.ref:
+            if doc.kernel_document and doc.kernel_document.best_public_score:
+                return doc.kernel_document.best_public_score
+    raise RuntimeError(f"スコアを取得できませんでした: {kernel.ref}")
+
+
 def check(api, competition, sort_by, previous):
     kernels = api.kernels_list(competition=competition, sort_by=sort_by, page_size=5)
     if not kernels:
         raise RuntimeError("公開コードを取得できませんでした")
 
-    ranking = "\n\n".join(
-        f"{i}位: {k.title}（{k.author}）\nhttps://www.kaggle.com/code/{k.ref}"
-        for i, k in enumerate(kernels, start=1)
-    )
-    current = {"ref": kernels[0].ref, "last_run": str(kernels[0].last_run_time)}
+    top = kernels[0]
+    score = get_score(api, top)
+    best = (previous or {}).get("score")  # これまでの最高スコア
+    body = f"{top.title}（{top.author}）\nhttps://www.kaggle.com/code/{top.ref}"
 
-    if previous is None:
-        send_mail(f"[{competition}] 監視を開始しました", ranking)
-    elif previous != current:
-        send_mail(f"[{competition}] 公開コードの1位が更新されました", ranking)
+    if best is None:
+        send_mail(f"[{competition}] 監視を開始しました（現在 {score}）", body)
+    elif (score < best) if sort_by == "scoreAscending" else (score > best):
+        send_mail(f"[{competition}] 最高スコア更新 {best} → {score}", body)
     else:
-        print(f"{competition}: 変更はありません")
-    return current
+        print(f"{competition}: 更新なし（最高 {best} / 現在の1位 {score}）")
+        return previous
+    return {"ref": top.ref, "score": score}
 
 
 api = KaggleApi()
